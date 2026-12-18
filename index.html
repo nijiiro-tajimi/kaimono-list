@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>買い物リスト</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Hiragino Sans", "Yu Gothic UI", sans-serif;
+    background: #f4f6f8;
+    color: #222;
+  }
+  main {
+    max-width: 480px;
+    margin: 0 auto;
+    padding: 24px 16px;
+  }
+  h1 { font-size: 1.5rem; margin: 0 0 16px; }
+  form { display: flex; gap: 8px; margin-bottom: 16px; }
+  #item-input {
+    flex: 1;
+    font-size: 1.1rem;
+    padding: 12px;
+    border: 1px solid #ccc;
+    border-radius: 8px;
+  }
+  #add-btn {
+    font-size: 1.1rem;
+    padding: 12px 20px;
+    border: none;
+    border-radius: 8px;
+    background: #2e7d32;
+    color: #fff;
+    cursor: pointer;
+  }
+  #add-btn:active { background: #1b5e20; }
+  ul { list-style: none; padding: 0; margin: 0; }
+  li {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: #fff;
+    padding: 12px;
+    margin-bottom: 8px;
+    border-radius: 8px;
+    box-shadow: 0 1px 2px rgba(0,0,0,.08);
+  }
+  li input[type="checkbox"] { width: 24px; height: 24px; cursor: pointer; }
+  li .name { flex: 1; font-size: 1.1rem; word-break: break-all; }
+  li.done .name { color: #999; text-decoration: line-through; }
+  .delete-btn {
+    font-size: 1.1rem;
+    width: 40px;
+    height: 40px;
+    border: none;
+    border-radius: 8px;
+    background: #eee;
+    color: #c62828;
+    cursor: pointer;
+  }
+  .delete-btn:active { background: #ddd; }
+  #empty { color: #888; text-align: center; padding: 24px 0; }
+</style>
+</head>
+<body>
+<main>
+  <h1>買い物リスト</h1>
+  <form id="add-form">
+    <input id="item-input" type="text" placeholder="品物を入力" autocomplete="off">
+    <button id="add-btn" type="submit">追加</button>
+  </form>
+  <ul id="list"></ul>
+  <p id="empty">リストは空です</p>
+</main>
+
+<script>
+  const STORAGE_KEY = "kaimono-list";
+  const form = document.getElementById("add-form");
+  const input = document.getElementById("item-input");
+  const list = document.getElementById("list");
+  const empty = document.getElementById("empty");
+
+  // 保存されているリストを読み込む
+  let items = load();
+
+  function load() {
+    try {
+      const data = JSON.parse(localStorage.getItem(STORAGE_KEY));
+      return Array.isArray(data) ? data : [];
+    } catch {
+      return [];
+    }
+  }
+
+  function save() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+  }
+
+  function render() {
+    list.innerHTML = "";
+    for (const item of items) {
+      const li = document.createElement("li");
+      if (item.done) li.classList.add("done");
+
+      const check = document.createElement("input");
+      check.type = "checkbox";
+      check.checked = item.done;
+      check.setAttribute("aria-label", item.name + "を買った");
+      check.addEventListener("change", () => {
+        item.done = check.checked;
+        save();
+        render();
+      });
+
+      const name = document.createElement("span");
+      name.className = "name";
+      name.textContent = item.name;
+
+      const del = document.createElement("button");
+      del.className = "delete-btn";
+      del.textContent = "×";
+      del.setAttribute("aria-label", item.name + "を消す");
+      del.addEventListener("click", () => {
+        items = items.filter(i => i.id !== item.id);
+        save();
+        render();
+      });
+
+      li.append(check, name, del);
+      list.appendChild(li);
+    }
+    empty.style.display = items.length ? "none" : "block";
+  }
+
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const name = input.value.trim();
+    if (!name) return; // 空欄は追加しない
+    items.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2), name, done: false });
+    save();
+    render();
+    input.value = "";
+    input.focus();
+  });
+
+  render();
+</script>
+</body>
+</html>
